@@ -3,7 +3,8 @@
 Writes one two-sentence BTC call for tomorrow (9 Dec 2026) to
 ``/output/entry.txt`` and validates it against the bounty gate before
 and after writing: UTF-8, 1-400 characters, not only whitespace, one
-line, no control characters.
+line, no control characters, and one or two sentences as the brief
+requires.
 
 The call is a fixed thesis built on the live BTC price at build time
 ($47,467, CoinGecko, 8 Dec 2026 ~07:09 WIB): BTC pins near $47,900
@@ -16,7 +17,10 @@ same bytes, so the two grading runs match byte for byte.
 
 import hashlib
 import os
+import re
 import sys
+
+SENTENCE_END = re.compile(r"[.!?](\s|$)")
 
 CALL = (
     "Tomorrow BTC pins near $47,900: with the Fed decision hours away, "
@@ -46,6 +50,11 @@ def check_gate(text):
         failures.append("leading or trailing whitespace")
     if not any(ch.isalpha() for ch in text):
         failures.append("no letters")
+    sentences = len(SENTENCE_END.findall(text))
+    if text.strip() and sentences == 0:
+        sentences = 1  # a fragment with no terminator is one sentence
+    if sentences < 1 or sentences > 2:
+        failures.append("must be one or two sentences, found %d" % sentences)
     return failures
 
 
@@ -81,6 +90,8 @@ def self_test():
         ("12345", False),
         ("A" * 400, True),
         ("B", True),
+        ("One sentence only.", True),
+        ("One. Two. Three.", False),
     ]
     passed = 0
     for text, should_pass in cases:
